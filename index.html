@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Новогодняя капча</title>
+  <style>
+    :root {
+      color: #172f42; background: #f0f5f8;
+      font: 16px/1.45 "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body, h1, p { margin: 0; }
+    body { min-height: 100svh; display: flex; flex-direction: column; }
+    main { flex: 1 0 auto; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(940px, calc(100% - 48px)); margin-inline: auto; }
+    header { background: #fff; border-bottom: 1px solid #d5e0e7; }
+    header .wrap { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .listing { display: flex; align-items: center; gap: 12px; }
+    .avito-sign { width: 33px; height: 31px; flex: none; }
+    .listing-copy { line-height: 1.25; }
+    .listing-copy strong { display: block; font-size: 17px; }
+    .listing-copy span { color: #506476; font-size: 14px; }
+    .stage-count { color: #506476; font-size: 13px; white-space: nowrap; }
+    .stage-count:empty { display: none; }
+    main { padding-block: clamp(24px, 3vw, 40px) 36px; }
+    h1 { font-size: clamp(35px, 5vw, 58px); line-height: 1.05; letter-spacing: -.058em; }
+    .caption { margin-top: 9px; color: #4a6173; font-size: clamp(16px, 2vw, 19px); }
+    .game { margin-top: 22px; background: white; border: 1px solid #bdcdd7; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 24px #2943590c; }
+    .viewport { position: relative; display: flex; justify-content: center; overflow: hidden; background: #293d5d; }
+    .world { position: relative; width: 100%; aspect-ratio: 368 / 206; flex: none; }
+    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    .tiles { position: absolute; display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr); }
+    .tile { appearance: none; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+    .tile:focus-visible { outline: 3px dashed #7b471e; outline-offset: -4px; background: #ffd59435; }
+    @media (hover: hover) { .tile:hover { box-shadow: inset 0 0 0 2px #36708a88; background: #ffffff21; } }
+    .joints { position: absolute; inset: 0; pointer-events: none; }
+    .joint {
+      position: absolute; appearance: none; border: 0; border-radius: 6px; padding: 0;
+      background: transparent; pointer-events: auto; touch-action: none; cursor: crosshair;
+    }
+    .joint:focus-visible { outline: 2px dashed #ffe0a6; outline-offset: -2px; }
+    @media (hover: hover) { .joint:hover { background: #ffe0a618; } }
+    .road-targets { position: absolute; inset: 0; pointer-events: none; outline: none; }
+    .road-patch { position: absolute; pointer-events: auto; appearance: none; border: 0; padding: 0; background: transparent; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+    .road-patch:focus-visible { outline: 2px dashed #ffe3a2; outline-offset: -2px; }
+    @media (hover: hover) { .road-patch:hover { box-shadow: inset 0 0 0 2px #f4e3bb99; } }
+    .hud { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 20px; }
+    .hud label { font-size: 15px; font-weight: 650; }
+    .readout { display: flex; align-items: center; gap: 13px; }
+    progress { width: clamp(80px, 16vw, 145px); height: 8px; appearance: none; border: 0; border-radius: 9px; overflow: hidden; background: #dce7ed; }
+    progress::-webkit-progress-bar { background: #dce7ed; }
+    progress::-webkit-progress-value { background: #296884; border-radius: 9px; }
+    progress::-moz-progress-bar { background: #296884; border-radius: 9px; }
+    #score { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .controls { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 20px; margin: 13px 3px 0; color: #465f71; font-size: 14px; }
+    .keys { font-size: 13px; }
+    kbd { font: inherit; font-weight: 600; color: #213e52; }
+    .postcard {
+      display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      grid-template-areas: "message scene"; gap: clamp(22px, 4vw, 48px);
+      align-items: center; align-content: center;
+    }
+    .postcard .game { grid-area: scene; margin: 0; }
+    .postcard .hud { display: none; }
+    .greeting { grid-area: message; }
+    .greeting h1 { font-size: clamp(36px, 4.5vw, 54px); }
+    .greeting p { margin: 16px 0 22px; color: #496070; font-size: 18px; }
+    .greeting a, .greeting button {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 11px 20px;
+      border: 0; border-radius: 9px; background: #22536e; color: white;
+      font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+    }
+    .greeting :is(a, button):hover { background: #173d54; }
+    .greeting :is(a, button):focus-visible { outline: 3px solid #d27d18; outline-offset: 3px; }
+    #finish-title:focus { outline: none; }
+    .greeting .human-note {
+      display: flex; align-items: center; gap: 11px; margin: 20px 0 12px;
+      color: #274c62; font-size: 17px; font-weight: 600;
+    }
+    .human-note svg { flex: none; width: 38px; height: 38px; }
+    .human-note + p { margin-top: 0; }
+    .signature {
+      display: grid; justify-items: start; gap: 12px; margin-top: 28px;
+      padding-top: 16px; border-top: 1px solid #cbd9e2;
+    }
+    .greeting .signature p { margin: 0; font-size: 15px; color: #40596a; }
+    @media (max-width: 720px) {
+      .postcard { grid-template-columns: 1fr; grid-template-areas: "message" "scene"; align-content: start; }
+      .greeting p { margin-block: 12px 18px; font-size: 16px; }
+    }
+    @media (max-width: 600px) {
+      .wrap { width: calc(100% - 24px); }
+      header .wrap { min-height: 58px; }
+      .listing { gap: 8px; }
+      main { padding-top: 26px; }
+      .world { width: 131.42857%; }
+      .game { margin-top: 18px; border-radius: 13px; }
+      .hud { padding: 12px 14px; gap: 7px; }
+      .readout { gap: 8px; }
+      .controls { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="listing">
+        <!-- Цветной знак Авито: https://commons.wikimedia.org/wiki/File:Avito_logo.svg -->
+        <svg class="avito-sign" viewBox="0 0 410 380" role="img" aria-label="Авито">
+          <circle cx="122.965" cy="256.711" r="122.559" fill="#04e061"/>
+          <circle cx="335.574" cy="289.745" r="74.058" fill="#ff4053"/>
+          <circle cx="146.404" cy="72.347" r="45.829" fill="#965eeb"/>
+          <circle cx="306.803" cy="100.051" r="99.645" fill="#00aaff"/>
+        </svg>
+        <p class="listing-copy"><strong>Продам вам сугроб.</strong><span>Самовывоз лопатой.</span></p>
+      </div>
+      <span class="stage-count"></span>
+    </div>
+  </header>
+  <main class="wrap postcard">
+    <section class="greeting" id="welcome" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Новогодняя капча</h1>
+      <p class="human-note">
+        <svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" fill="#fff5f3" stroke="#b53f4f" stroke-width="2.5"/>
+          <g stroke="#35566a" stroke-width="1.8">
+            <path d="M20 14v-4"/>
+            <circle cx="20" cy="8.5" r="1.5" fill="#35566a"/>
+            <rect x="10" y="14" width="20" height="15" rx="4" fill="#e1edf0"/>
+            <path d="M7.5 19v5m25-5v5m-16 1h7"/>
+            <circle cx="15.5" cy="20" r="1.1" fill="#35566a"/>
+            <circle cx="24.5" cy="20" r="1.1" fill="#35566a"/>
+          </g>
+          <path d="M7.4 7.4l25.2 25.2" stroke="#fff5f3" stroke-width="4.5"/>
+          <path d="M7.4 7.4l25.2 25.2" stroke="#b53f4f" stroke-width="2.7"/>
+        </svg>
+        <span>Эту капчу может решить только человек.</span>
+      </p>
+      <p>Расчистите двор, сварите трубы и помогите прохожим добраться до ёлки.</p>
+      <button type="button" id="start">Начать капчу</button>
+    </section>
+    <div id="stage-heading" hidden>
+      <h1 id="stage-title">Снег сам себя не уберёт</h1>
+      <p class="caption" id="stage-caption">Такую работу может выполнить только человек. <span id="objective">Расчистите дорожку во дворе.</span></p>
+    </div>
+    <section class="greeting" id="finish" aria-labelledby="finish-title" hidden>
+      <h1 id="finish-title" tabindex="-1">С наступающим Новым годом!</h1>
+      <p>Поздравляю, вы прошли капчу! Двор расчищен, трубы сварены, а прохожие добрались до ёлки. Спасибо за помощь!</p>
+      <footer class="signature">
+        <p>Автор игры — Новосельцев Станислав</p>
+        <a id="resume" href="https://disk.yandex.ru/i/3ND8915Psy4FEA">Посмотреть моё резюме</a>
+      </footer>
+    </section>
+    <section class="game" aria-label="Дворник с лопатой" inert>
+      <div class="viewport">
+        <div class="world">
+          <canvas width="368" height="206" aria-hidden="true"></canvas>
+          <div class="road-targets" role="group" tabindex="-1" aria-label="Обледенелые переходы" aria-describedby="stage-caption pointer-help key-help" hidden></div>
+          <div class="joints" role="group" aria-label="Стыки труб" aria-describedby="stage-caption pointer-help key-help" hidden></div>
+          <div class="tiles" role="group" aria-label="Участки дорожки" aria-describedby="stage-caption pointer-help key-help" hidden></div>
+        </div>
+      </div>
+      <div class="hud">
+        <label for="progress">Расчищено участков</label>
+        <div class="readout"><progress id="progress" value="0" max="8"></progress><span id="score" role="status">0 из 8</span></div>
+      </div>
+    </section>
+    <div class="controls" hidden>
+      <p id="pointer-help">Нажмите на сугроб, и дворник уберёт его лопатой.</p>
+      <p class="keys" id="key-help"><kbd>Стрелки</kbd> — идти, <kbd>пробел</kbd> — убрать снег.</p>
+    </div>
+  </main>
+  <script>
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width, height = canvas.height;
+    const columns = 4, rows = 2, left = 52, topEdge = 109, cellW = 66, cellH = 40;
+    const tiles = document.querySelector('.tiles');
+    const finish = document.getElementById('finish');
+    const main = document.querySelector('main');
+    const game = document.querySelector('.game');
+    const controls = document.querySelector('.controls');
+    const stageHeading = document.getElementById('stage-heading');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const cells = [];
+    const player = { x: 63, y: 106, facing: 1, step: 0 };
+    let destination = null, swing = null, nextMove = null, particles = [];
+    let stage = 'welcome';
+    let cleared = 0, selected = 0;
+
+    document.getElementById('start').addEventListener('click', () => {
+      stage = 'snow';
+      document.getElementById('welcome').hidden = true;
+      main.classList.remove('postcard');
+      stageHeading.hidden = false;
+      game.inert = false;
+      tiles.hidden = false;
+      controls.hidden = false;
+      document.querySelector('.stage-count').textContent = 'Этап 1 из 3';
+      document.title = 'Снег сам себя не уберёт';
+      cells[0].button.focus({ preventScroll: true });
+    }, { once: true });
+
+    // Draw the fixed courtyard once. Coordinates use the canvas's pixel grid.
+    const scenery = document.createElement('canvas');
+    scenery.width = width;
+    scenery.height = height;
+    const bg = scenery.getContext('2d');
+    function rect(g, x, y, w, h, color) {
+      g.fillStyle = color;
+      g.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+    function polygon(g, points, color) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(points[0][0], points[0][1]);
+      for (const [x, y] of points.slice(1)) g.lineTo(x, y);
+      g.closePath();
+      g.fill();
+    }
+    let seed = 43;
+    function random() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function house(x, roof, w, h, wall) {
+      rect(bg,x,roof,w,h,wall);
+      rect(bg,x-2,roof-2,w+4,3,'#b1cee0');
+      rect(bg,x,roof+1,w,2,'#536c8a');
+      rect(bg,x+5,roof-7,4,5,wall);
+      for (let y=roof+6; y<roof+h-2; y+=8) {
+        for (let wx=x+4; wx<x+w-3; wx+=8) {
+          const lit = random();
+          rect(bg,wx,y,3,4,lit>.60?'#f4c888':lit>.46?'#b9a79c':'#485e7b');
+        }
+      }
+    }
+    function fir(x, y, size) {
+      bg.save();
+      bg.translate(x,y);
+      bg.scale(size,size);
+      rect(bg,-2,-10,5,14,'#5d6774');
+      for (const [apex, base, spread] of [[-32,-5,18],[-41,-16,15],[-47,-29,10]]) {
+        polygon(bg,[[0,apex],[-spread,base],[spread,base]],'#345d72');
+        polygon(bg,[[0,apex],[-spread+1,base-3],[-5,base-5],[-2,base-3],[4,base-7],[spread-2,base-3]],'#b4d7e5');
+        polygon(bg,[[0,apex],[-spread+4,base-7],[-4,base-9],[1,base-11],[6,base-9]],'#edf8f7');
+      }
+      bg.restore();
+    }
+    function lamp(x, foot) {
+      const glow = bg.createRadialGradient(x,foot-38,1,x,foot-38,19);
+      glow.addColorStop(0,'rgba(255,215,132,.42)'); glow.addColorStop(1,'rgba(255,215,132,0)');
+      bg.fillStyle = glow; bg.fillRect(x-19,foot-57,38,38);
+      rect(bg,x-1,foot-34,2,34,'#3b5261'); rect(bg,x-3,foot-3,6,4,'#40586a');
+      rect(bg,x-4,foot-42,8,9,'#354759'); rect(bg,x-3,foot-41,6,6,'#ffd991');
+      rect(bg,x-5,foot-43,10,2,'#344757'); rect(bg,x-4,foot-44,8,1,'#e6f4f4');
+    }
+    function drawScenery() {
+      const sky = bg.createLinearGradient(0,0,0,82);
+      sky.addColorStop(0,'#233657'); sky.addColorStop(.64,'#64729a'); sky.addColorStop(1,'#b5a9ae');
+      bg.fillStyle=sky; bg.fillRect(0,0,width,86);
+      for (let i=0;i<64;i++) rect(bg,random()*width,random()*53,1,1,'#c4d2e0');
+      rect(bg,285,12,10,12,'#fcdfa7'); rect(bg,283,15,14,6,'#fcdfa7');
+      rect(bg,292,11,5,8,'#344565');
+      for (let x=-5;x<width;x+=15) {
+        const roof = 32 + Math.floor(random()*21);
+        rect(bg,x,roof,16,75-roof,'#566785');
+      }
+      for (const spec of [[-5,48,42,29,'#536984'],[40,41,33,38,'#65758c'],[78,54,30,27,'#586b82'],[115,37,44,43,'#5c6e88'],[165,50,27,32,'#6a768b'],[199,44,44,35,'#546a82'],[248,55,26,26,'#61748b'],[279,43,38,38,'#69788e'],[323,49,47,30,'#576d85']]) house(...spec);
+      rect(bg,0,77,width,129,'#cfdfeb');
+      polygon(bg,[[0,82],[40,73],[83,77],[124,71],[156,76],[203,72],[245,79],[295,71],[368,78],[368,91],[0,93]],'#e5eff2');
+      fir(8,86,.95); fir(28,85,.72); fir(345,83,1.08); fir(367,84,.72);
+      rect(bg,0,87,width,3,'#718ca0'); rect(bg,0,93,width,3,'#809bad');
+      for (let x=-1;x<width;x+=13) {
+        rect(bg,x,83,5,16,'#7892a6'); rect(bg,x,84,2,14,'#96acbb');
+        rect(bg,x-1,82,7,3,'#f1f8f6');
+      }
+      rect(bg,0,99,width,3,'#b4cbdc');
+      for (let i=0;i<110;i++) {
+        const x=random()*width, y=102+random()*104;
+        rect(bg,x,y,2+Math.floor(random()*5),1,i%3?'#bdcfdf':'#edf5f5');
+      }
+      lamp(45,102); lamp(323,102);
+      fir(13,157,.93); fir(360,168,.98);
+      rect(bg,left-3,topEdge-3,columns*cellW+6,rows*cellH+7,'#98afbe');
+      rect(bg,left-2,topEdge-3,columns*cellW+4,2,'#f2f7f6');
+      // Tracks from the courtyard entrance.
+      for (let i=0;i<6;i++) rect(bg,38+i*4,106+(i%2)*2,3,1,'#92acbd');
+      for (const [x,y] of [[24,183],[332,154],[9,115],[346,200],[117,199],[278,105]]) {
+        rect(bg,x-2,y,10,2,'#aec6d7'); rect(bg,x,y-2,6,2,'#edf6f6');
+      }
+    }
+    drawScenery();
+
+    // Each button covers the same patch that its sprite occupies.
+    tiles.style.left = left / width * 100 + '%';
+    tiles.style.top = topEdge / height * 100 + '%';
+    tiles.style.width = columns * cellW / width * 100 + '%';
+    tiles.style.height = rows * cellH / height * 100 + '%';
+    function tileLabel(i, clean) {
+      return 'Ряд ' + (Math.floor(i / columns) + 1) + ', участок ' + (i % columns + 1) + (clean ? ', расчищен' : ', снег');
+    }
+    for (let i=0;i<columns*rows;i++) {
+      const x=left+(i%columns)*cellW, y=topEdge+Math.floor(i/columns)*cellH;
+      const button=document.createElement('button');
+      button.type='button'; button.className='tile'; button.tabIndex=i===0?0:-1;
+      button.setAttribute('aria-label',tileLabel(i,false));
+      const cell={ x, y, button, clean:false, drift:Math.floor(random()*11)-5, specks:[] };
+      for(let j=0;j<12;j++) cell.specks.push([3+Math.floor(random()*(cellW-6)),3+Math.floor(random()*(cellH-6))]);
+      cells.push(cell); tiles.append(button);
+      button.addEventListener('click',()=>command(i,true));
+    }
+    function command(index, dig) {
+      if (stage !== 'snow') return;
+      cells[selected].button.tabIndex=-1;
+      selected=index;
+      const cell=cells[index];
+      cell.button.tabIndex=0;
+      cell.button.focus({preventScroll:true});
+      if (swing) { nextMove={index,dig}; return; }
+      const center=cell.x+cellW/2;
+      const dir=destination?.index===index ? destination.dir : (player.x<=center ? 1 : -1);
+      destination={index,dig,dir,x:center-dir*9,y:cell.y+cellH/2+5};
+    }
+    document.addEventListener('keydown', event => {
+      if (stage !== 'snow' || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.target !== document.body && !tiles.contains(event.target)) return;
+      if (event.key === ' ' && event.target === document.body) {
+        event.preventDefault();
+        command(selected, true);
+        return;
+      }
+      let col=selected%columns, row=Math.floor(selected/columns);
+      switch(event.key) {
+        case 'ArrowLeft': col--; break;
+        case 'ArrowRight': col++; break;
+        case 'ArrowUp': row--; break;
+        case 'ArrowDown': row++; break;
+        default: return;
+      }
+      event.preventDefault();
+      col=Math.max(0,Math.min(columns-1,col)); row=Math.max(0,Math.min(rows-1,row));
+      command(row*columns+col,false);
+    });
+    function drawCell(cell, i) {
+      const {x,y}=cell;
+      if (cell.clean) {
+        rect(ctx,x,y,cellW,cellH,'#778895');
+        for (let row=0; row<5; row++) {
+          const shift=row%2 ? 11 : 0;
+          for(let col=-1;col<4;col++) {
+            const start=Math.max(0,col*22+shift), end=Math.min(cellW,col*22+shift+21);
+            if(end<=start) continue;
+            const tone=['#b5b3aa','#aaaeb1','#b7b9b4'][(i+row+col+3)%3];
+            rect(ctx,x+start,y+row*8,end-start,7,tone);
+            rect(ctx,x+start,y+row*8,end-start,1,'#cad0cb');
+          }
+        }
+        for(const [dx,dy] of [[8,7],[12,11],[47,31],[51,34]]) rect(ctx,x+dx,y+dy,3,1,'#84909a');
+        return;
+      }
+      rect(ctx,x,y,cellW,cellH,'#e2edf2');
+      rect(ctx,x,y+cellH-2,cellW,2,'#bfd3e1');
+      rect(ctx,x+cellW-1,y+1,1,cellH-2,'#c9dce6');
+      for(const [dx,dy] of cell.specks) rect(ctx,x+dx,y+dy,2,1,'#cbdce6');
+      const cx=x+33+cell.drift, cy=y+24;
+      polygon(ctx,[[cx-24,cy+3],[cx-19,cy-2],[cx-11,cy-3],[cx-6,cy-8],[cx+6,cy-9],[cx+14,cy-5],[cx+20,cy-3],[cx+24,cy+2],[cx+17,cy+5],[cx-10,cy+6]],'#b1ccdf');
+      polygon(ctx,[[cx-24,cy+1],[cx-17,cy-4],[cx-10,cy-5],[cx-4,cy-11],[cx+5,cy-12],[cx+12,cy-8],[cx+17,cy-6],[cx+22,cy],[cx+9,cy-1],[cx,cy+2],[cx-11,cy+2]],'#f7fbfa');
+      rect(ctx,cx+3,cy-8,5,1,'#dfeef2');
+    }
+    function drawPlayer() {
+      ctx.save();
+      ctx.translate(Math.round(player.x),Math.round(player.y));
+      ctx.scale(player.facing,1);
+      rect(ctx,-8,0,16,2,'#95aab7');
+      const stride=destination ? Math.round(Math.sin(player.step)*2) : 0;
+      rect(ctx,-5,-5+stride,4,6,'#263d50'); rect(ctx,1,-5-stride,4,6,'#324d60');
+      rect(ctx,-6,0+stride,6,2,'#223343'); rect(ctx,1,0-stride,6,2,'#223343');
+      const lean=swing ? 1 : 0;
+      ctx.translate(lean,0);
+      rect(ctx,-7,-15,13,11,'#aa582c'); rect(ctx,-6,-16,11,11,'#ee913e');
+      rect(ctx,-4,-15,4,8,'#f6ad4f'); rect(ctx,-6,-9,12,2,'#fbe6a0');
+      rect(ctx,-5,-17,9,3,'#315161');
+      rect(ctx,-4,-23,10,7,'#e9b181'); rect(ctx,5,-21,3,2,'#f5c99d');
+      rect(ctx,3,-22,1,1,'#33444d');
+      rect(ctx,-5,-27,10,5,'#244657'); rect(ctx,-6,-24,13,3,'#39728a');
+      rect(ctx,-3,-29,5,3,'#5590a1'); rect(ctx,-3,-26,2,2,'#70a4ad');
+      const phase=swing ? Math.min(1,swing.elapsed/swing.duration) : 0;
+      ctx.save();
+      ctx.translate(4,-11);
+      ctx.rotate(swing ? .25*Math.sin(phase*Math.PI*2)-.98*Math.sin(phase*Math.PI)**3 : 0);
+      polygon(ctx,[[0,-2],[2,-3],[13,9],[11,10]],'#81583d');
+      polygon(ctx,[[9,8],[13,5],[19,10],[18,13],[15,15]],'#526e80');
+      polygon(ctx,[[10,8],[13,6],[18,10],[16,13]],'#c4d7de');
+      rect(ctx,0,-2,5,4,'#d58039'); rect(ctx,3,0,4,3,'#344e5b');
+      ctx.restore(); ctx.restore();
+    }
+    const flakes = Array.from({length:24},()=>({x:random()*width,y:random()*height,v:3+random()*6}));
+    function completeCell(index) {
+      const cell=cells[index];
+      if(cell.clean) return;
+      cell.clean=true; cleared++;
+      cell.button.setAttribute('aria-label',tileLabel(index,true));
+      document.getElementById('progress').value=cleared;
+      document.getElementById('score').textContent=cleared+' из '+cells.length;
+      if(!reduced.matches) for(let j=0;j<15;j++) {
+        particles.push({x:player.x+player.facing*14,y:player.y-4,vx:player.facing*(12+Math.random()*34),vy:-21-Math.random()*33,life:.42+Math.random()*.2});
+      }
+    }
+    function win() {
+      stage = 'done';
+      roadTargets.hidden = true;
+      controls.hidden = true;
+      stageHeading.hidden = true;
+      game.inert = true;
+      main.classList.add('postcard');
+      finish.hidden = false;
+      document.title = 'Капча пройдена';
+      document.querySelector('.stage-count').textContent = '';
+      document.getElementById('finish-title').focus();
+    }
+    function update(dt) {
+      if (swing) {
+        swing.elapsed+=dt;
+        if(swing.elapsed>=swing.duration*.50) completeCell(swing.index);
+        if(swing.elapsed>=swing.duration) {
+          swing=null;
+          if(cleared===cells.length) { startWelding(); return; }
+          if(nextMove) { const move=nextMove; nextMove=null; command(move.index,move.dig); }
+        }
+      } else if (destination) {
+        const dx=destination.x-player.x, dy=destination.y-player.y, distance=Math.hypot(dx,dy);
+        const step=reduced.matches ? distance : dt*145;
+        if(distance<=step) {
+          player.x=destination.x; player.y=destination.y; player.facing=destination.dir;
+          if(destination.dig && !cells[destination.index].clean) {
+            swing={index:destination.index,elapsed:0,duration: reduced.matches ? 0.10 : 0.52};
+          }
+          destination=null;
+        } else {
+          player.x+=dx/distance*step; player.y+=dy/distance*step;
+          if(Math.abs(dx)>1) player.facing=Math.sign(dx);
+          player.step+=dt*15;
+        }
+      }
+      for(const p of particles) {p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=96*dt; p.life-=dt;}
+      particles=particles.filter(p=>p.life>0);
+    }
+    const joints = document.querySelector('.joints');
+    const seamTop = 107, seamBottom = 148;
+    const seams = [106, 184, 262].map(x => ({ x, fill: 0, button: null }));
+    const shop = document.createElement('canvas');
+    shop.width = width;
+    shop.height = height;
+    const metal = shop.getContext('2d');
+    let joint = 0, welderX = seams[0].x - 30, welded = 0;
+    let tool = null, sparks = [], sparkClock = 0;
+
+    const shopWindows = [49, 141, 233];
+    const lampCenters = [93, 274];
+    const glassPanes = new Path2D();
+    for (const x of shopWindows) {
+      for (const [offset, paneWidth] of [[2,23],[27,23],[52,24]]) {
+        glassPanes.rect(x+offset,26,paneWidth,18);
+        glassPanes.rect(x+offset,46,paneWidth,17);
+      }
+    }
+    const windowFlakes = Array.from({length:65}, () => ({
+      x: random()*258, y: random()*37, speed: 5+random()*10, size: random()>.8 ? 2 : 1
+    }));
+    function drawWindowSnow(dt) {
+      ctx.save();
+      ctx.clip(glassPanes);
+      for (const flake of windowFlakes) {
+        if (!reduced.matches) {
+          flake.x=(flake.x+dt*2)%258; flake.y=(flake.y+dt*flake.speed)%37;
+        }
+        rect(ctx,51+flake.x,26+flake.y,flake.size,flake.size,'#edf5f5');
+      }
+      ctx.restore();
+      for (const x of lampCenters) ctx.drawImage(shop,x-10,23,21,9,x-10,23,21,9);
+    }
+
+    function drawShopBackground() {
+      const wall = metal.createLinearGradient(0, 0, 0, 155);
+      wall.addColorStop(0, '#203249');
+      wall.addColorStop(1, '#54616a');
+      metal.fillStyle = wall;
+      metal.fillRect(0, 0, width, height);
+      for (let x = 14; x < width; x += 87) {
+        rect(metal, x, 0, 5, 151, '#293d4d');
+        rect(metal, x + 1, 0, 1, 151, '#697782');
+      }
+      // High windows, roof trusses and two warm pendant lamps.
+      for (const x of shopWindows) {
+        rect(metal, x, 24, 78, 42, '#1c3041');
+        const glass = metal.createLinearGradient(0, 26, 0, 62);
+        glass.addColorStop(0, '#4b718c');
+        glass.addColorStop(1, '#91aeb4');
+        metal.fillStyle = glass;
+        metal.fillRect(x + 2, 26, 74, 37);
+        polygon(metal, [[x+3,57],[x+19,40],[x+24,40],[x+3,62]], '#8aabb7');
+        for (const dx of [25, 50]) rect(metal, x + dx, 25, 2, 40, '#354b59');
+        rect(metal, x + 2, 44, 74, 2, '#415a66');
+        rect(metal, x - 1, 65, 80, 2, '#76858b');
+      }
+      rect(metal, 0, 6, width, 5, '#162c3c');
+      for (let x = -6; x < width; x += 46) {
+        polygon(metal, [[x,10],[x+4,10],[x+23,22],[x+41,10],[x+45,10],[x+23,25]], '#2b4052');
+      }
+      for (const x of lampCenters) {
+        rect(metal, x, 9, 1, 15, '#1a2e3e');
+        polygon(metal, [[x-4,23],[x+4,23],[x+10,29],[x-10,29]], '#263947');
+        rect(metal, x-8, 29, 17, 2, '#ffe4aa');
+        const light = metal.createRadialGradient(x,31,1,x,31,24);
+        light.addColorStop(0,'rgba(255,215,145,.23)'); light.addColorStop(1,'rgba(255,215,145,0)');
+        metal.fillStyle = light; metal.fillRect(x-24,31,48,25);
+      }
+      rect(metal, 0, 79, width, 3, '#63747c');
+      rect(metal, 0, 82, width, 2, '#304554');
+      rect(metal, 0, 151, width, 55, '#606469');
+      rect(metal, 0, 151, width, 3, '#374953');
+      for (let i=0; i<85; i++) rect(metal,random()*width,155+random()*51,2+Math.floor(random()*4),1,'#697073');
+      for (const x of [10, 164, 322]) polygon(metal, [[x,154],[x+1,154],[x-28,206],[x-30,206]], '#565d64');
+      // Pipe stands and the metal cylinder, shaded in horizontal bands.
+      for (const x of [67, 219, 305]) {
+        rect(metal,x-11,164,26,3,'#4c565d');
+        polygon(metal,[[x-5,145],[x,145],[x-6,165],[x-10,165]],'#ac7d3e');
+        polygon(metal,[[x+1,145],[x+6,145],[x+11,165],[x+7,165]],'#d49a4d');
+        rect(metal,x-8,146,17,4,'#c9934b');
+      }
+      rect(metal, 19, seamTop-2, 330, seamBottom-seamTop+5, '#203b48');
+      const bands = [[0,3,'#728c96'],[3,4,'#a1bcc2'],[7,4,'#c6d6d4'],[11,7,'#96aeb3'],[18,12,'#748e9a'],[30,6,'#5b7583'],[36,6,'#425f70']];
+      for (const [dy,h,color] of bands) rect(metal,20,seamTop+dy,328,h,color);
+      for (const x of [20, 343]) {
+        rect(metal,x,seamTop-3,5,47,'#466470');
+        rect(metal,x+1,seamTop-2,2,43,'#a3b8bd');
+      }
+      for (let i=0; i<38; i++) {
+        const x=23+random()*316, y=seamTop+14+random()*19;
+        rect(metal,x,y,2+Math.floor(random()*5),1,'#829ca7');
+      }
+      // Power unit and coiled lead on the workshop floor.
+      rect(metal,37,170,28,21,'#2d4050'); rect(metal,39,170,24,16,'#bd7940');
+      rect(metal,42,167,16,3,'#293c49'); rect(metal,44,167,12,1,'#889297');
+      for (let y=175; y<185; y+=3) rect(metal,41,y,10,1,'#654e40');
+      rect(metal,56,175,3,2,'#bde6c8'); rect(metal,54,184,6,3,'#3b464c');
+      rect(metal,39,191,5,2,'#34414a'); rect(metal,58,191,5,2,'#34414a');
+    }
+
+    function chooseJoint(index) {
+      seams[joint].button.tabIndex = -1;
+      joint = index;
+      seams[joint].button.tabIndex = 0;
+      seams[joint].button.focus({ preventScroll: true });
+    }
+    function stopTorch() {
+      if (!tool) return;
+      const seam = seams[joint];
+      if (seam.fill < 1) seam.button.setAttribute('aria-label', 'Стык ' + (joint + 1) + ', готово ' + Math.floor(seam.fill * 100) + '%');
+      tool = null;
+    }
+    function lightTorch(index, source, pointerId = null, y = 0) {
+      if (stage !== 'weld' || tool || seams[index].fill === 1) return;
+      chooseJoint(index);
+      welderX = seams[index].x - 30;
+      tool = { source, pointerId, lastY: y, travel: 0 };
+    }
+    for (const [i, seam] of seams.entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'joint';
+      button.tabIndex = i === 0 ? 0 : -1;
+      button.style.left = (seam.x - 22) / width * 100 + '%';
+      button.style.top = (seamTop - 5) / height * 100 + '%';
+      button.style.width = 44 / width * 100 + '%';
+      button.style.height = (seamBottom - seamTop + 12) / height * 100 + '%';
+      button.setAttribute('aria-label', 'Стык ' + (i + 1) + ', требуется сварка');
+      seam.button = button;
+      joints.append(button);
+      button.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || !event.isPrimary || tool || seam.fill === 1) return;
+        event.preventDefault();
+        lightTorch(i, 'pointer', event.pointerId, event.clientY);
+        button.setPointerCapture(event.pointerId);
+      });
+      button.addEventListener('pointermove', event => {
+        if (tool?.pointerId !== event.pointerId) return;
+        const bounds = button.getBoundingClientRect();
+        // A downward stroke advances the weld. A steady hold is an alternative.
+        if (event.clientX >= bounds.left && event.clientX <= bounds.right) {
+          const seamHeight = bounds.height * (seamBottom - seamTop) / (seamBottom - seamTop + 12);
+          tool.travel += Math.max(0, event.clientY - tool.lastY) / seamHeight;
+        }
+        tool.lastY = event.clientY;
+      });
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        button.addEventListener(name, event => {
+          if (tool?.pointerId !== event.pointerId) return;
+          if (name === 'pointerup') updateTorch(0);
+          stopTorch();
+        });
+      }
+      button.addEventListener('click', event => {
+        if (event.detail === 0 && !tool) lightTorch(i, 'activation');
+      });
+      button.addEventListener('blur', stopTorch);
+    }
+    joints.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || stage !== 'weld') return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        stopTorch();
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        chooseJoint((joint + step + seams.length) % seams.length);
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        if (!event.repeat) lightTorch(joint, 'key');
+      }
+    });
+    joints.addEventListener('keyup', event => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        if (tool?.source === 'key') stopTorch();
+      }
+    });
+    window.addEventListener('blur', stopTorch);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopTorch(); });
+
+    function startWelding() {
+      stage = 'weld';
+      tiles.hidden = true;
+      joints.hidden = false;
+      document.getElementById('stage-title').textContent = 'Сварите трубы';
+      document.title = 'Сварите трубы';
+      document.querySelector('.stage-count').textContent = 'Этап 2 из 3';
+      document.getElementById('objective').textContent = 'Дорожка свободна. Теперь соедините трубы в мастерской.';
+      document.querySelector('.game').setAttribute('aria-label', 'Сварщик в мастерской');
+      document.getElementById('pointer-help').textContent = 'Удерживайте стык или ведите по нему вниз, чтобы сварить трубы.';
+      document.getElementById('key-help').textContent = '← и → — выбрать стык, пробел — варить.';
+      document.querySelector('.hud label').textContent = 'Сварено стыков';
+      document.getElementById('progress').max = seams.length;
+      document.getElementById('progress').value = 0;
+      document.getElementById('score').textContent = '0 из ' + seams.length;
+      drawShopBackground();
+      chooseJoint(0);
+    }
+    function updateTorch(dt) {
+      const seam = seams[joint];
+      const distance = seam.x - 30 - welderX;
+      const step = reduced.matches ? Math.abs(distance) : 235 * dt;
+      welderX += Math.sign(distance) * Math.min(Math.abs(distance), step);
+      if (!tool || Math.abs(seam.x - 30 - welderX) > 1) return;
+      seam.fill = Math.min(1, seam.fill + dt / 1.3 + tool.travel);
+      tool.travel = 0;
+      if (!reduced.matches) {
+        sparkClock += dt;
+        if (sparkClock >= .045) {
+          sparkClock = 0;
+          const tipY = seamTop + seam.fill * (seamBottom - seamTop);
+          for (let n = 0; n < 3; n++) sparks.push({
+            x: seam.x, y: tipY, vx: (Math.random() - .48) * 55,
+            vy: -8 - Math.random() * 30, life: .22 + Math.random() * .23
+          });
+        }
+      }
+      if (seam.fill === 1) {
+        stopTorch();
+        seam.button.setAttribute('aria-label', 'Стык ' + (joint + 1) + ' сварен');
+        welded++;
+        document.getElementById('progress').value = welded;
+        document.getElementById('score').textContent = welded + ' из ' + seams.length;
+        if (welded === seams.length) startRoad();
+      }
+    }
+    function drawSeams() {
+      for (const [i, seam] of seams.entries()) {
+        const x = seam.x, done = seam.fill === 1;
+        rect(ctx, x-3, seamTop-1, 7, seamBottom-seamTop+3, '#304957');
+        rect(ctx, x-4, seamTop, 1, seamBottom-seamTop, '#b3c9c7');
+        for (let y = seamTop+1; y < seamBottom; y += 6) rect(ctx,x,y,1,3,'#e4ac68');
+        const length = Math.round(seam.fill * (seamBottom-seamTop+1));
+        rect(ctx, x-2, seamTop, 5, length, done ? '#a7bfc1' : '#dc9e72');
+        for (let dy=1; dy<length; dy+=4) {
+          rect(ctx,x-2,seamTop+dy,3,1,done ? '#e5ece4' : '#ffda9d');
+          rect(ctx,x+1,seamTop+dy-1,2,1,done ? '#72949c' : '#bd755a');
+        }
+        if (done) {
+          polygon(ctx,[[x-5,97],[x-3,95],[x-1,97],[x+4,92],[x+6,94],[x-1,101]],'#b2e8c6');
+        } else {
+          polygon(ctx,[[x-4,96],[x+5,96],[x,101]], i===joint ? '#ffd28c' : '#b6c4c6');
+        }
+      }
+    }
+    function drawWelder() {
+      const x = Math.round(welderX);
+      const seam = seams[joint];
+      const tipY = Math.round(seamTop + seam.fill * (seamBottom - seamTop));
+      const working = tool && Math.abs(x+30-seam.x) < 2;
+      ctx.save();
+      ctx.translate(x, 0);
+      // The torch and its lead move with the gloved hand.
+      ctx.strokeStyle='#263a44'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(57-x,185); ctx.bezierCurveTo(84-x,201,4,202,11,166);
+      ctx.quadraticCurveTo(19,153,19,tipY+7); ctx.stroke();
+      rect(ctx,-12,179,26,3,'#46525a');
+      polygon(ctx,[[-10,147],[1,147],[-2,178],[-11,178]],'#263e4d');
+      polygon(ctx,[[0,147],[9,147],[12,177],[4,178]],'#375765');
+      rect(ctx,-12,176,12,5,'#202f39'); rect(ctx,4,176,12,5,'#263843');
+      polygon(ctx,[[-10,120],[3,116],[11,124],[10,151],[-12,152]],'#326877');
+      polygon(ctx,[[-2,119],[5,119],[10,131],[9,153],[-5,153],[-5,127]],'#b07a4d');
+      rect(ctx,-9,143,18,3,'#344c54');
+      rect(ctx,-8,101,15,20,'#202f3c'); rect(ctx,-11,103,4,9,'#516774');
+      polygon(ctx,[[-7,96],[5,95],[12,100],[11,114],[6,119],[-5,115]],'#355465');
+      rect(ctx,-4,99,13,2,'#69838a'); rect(ctx,-2,103,13,6,'#142d40');
+      rect(ctx,0,104,10,2,working ? '#bceaf2' : '#709caa');
+      // Holiday cap sits above the face shield.
+      polygon(ctx,[[-9,96],[-6,88],[0,81],[6,80],[12,83],[16,89],[13,91],[8,86],[7,96]],'#b63e49');
+      polygon(ctx,[[-6,93],[-3,86],[2,83],[5,83],[0,89],[-1,94]],'#df605c');
+      rect(ctx,-9,94,19,4,'#e5e8df'); rect(ctx,-7,94,16,2,'#fff8e9');
+      rect(ctx,13,88,5,5,'#f4f2e7'); rect(ctx,12,89,7,3,'#f4f2e7');
+      polygon(ctx,[[-7,122],[-2,120],[5,133],[16,tipY+4],[21,tipY+8],[7,141],[0,141]],'#457e86');
+      polygon(ctx,[[15,tipY+4],[20,tipY+2],[24,tipY+6],[19,tipY+10]],'#cc995e');
+      polygon(ctx,[[19,tipY+2],[24,tipY-1],[27,tipY+1],[22,tipY+5]],'#314a54');
+      rect(ctx,26,tipY,4,1,'#d7e3de');
+      ctx.restore();
+      if (working) {
+        rect(ctx,seam.x-3,tipY-1,7,3,'#b8e4ed');
+        rect(ctx,seam.x-1,tipY-3,3,7,'#e8fcff');
+        rect(ctx,seam.x,tipY,2,2,'#fff6d5');
+      }
+    }
+    function drawWorkshop(dt) {
+      ctx.drawImage(shop,0,0);
+      drawWindowSnow(dt);
+      drawSeams();
+      drawWelder();
+      for (const p of sparks) {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 70 * dt; p.life -= dt;
+        rect(ctx,p.x,p.y,2,1,'#ffce87');
+      }
+      sparks = sparks.filter(p => p.life > 0);
+    }
+
+    const roadTargets = document.querySelector('.road-targets');
+    const street = document.createElement('canvas');
+    street.width = width;
+    street.height = height;
+    const pavement = street.getContext('2d');
+    const crossings = [111, 252];
+    const lanes = [122, 159];
+    const patches = [];
+    const tractor = { x: 65, y: lanes[0], facing: 1, wheels: 0 };
+    const drivingKeys = new Set();
+    const spreaderOffset = 25;
+    let route = [], roadPhase = 'driving', treated = 0, walkTime = 0;
+    let throwingSand = false, moving = false;
+
+    function drawStreetBackground() {
+      const g = pavement;
+      g.drawImage(scenery, 0, 0, width, 77, 0, 0, width, 77);
+      rect(g,0,77,width,129,'#d7e6ea');
+      polygon(g,[[0,83],[40,73],[75,78],[118,71],[162,77],[218,71],[267,78],[319,70],[368,75],[368,85],[0,88]],'#eef5f1');
+
+      // Lit garlands frame the decorated spruce on the far pavement.
+      const bulbs = ['#ffd68b','#ee9396','#a1d6cb','#a7b9ec'];
+      for (let x=0; x<width; x++) {
+        const sag = Math.abs(Math.sin(Math.PI * (x-35) / 150));
+        const y = 16 + Math.round(14 * sag);
+        rect(g,x,y,1,1,'#334b60');
+        if (x%13 === 4) {
+          rect(g,x,y+1,1,2,'#516277');
+          rect(g,x-1,y+3,3,3,bulbs[Math.floor(x/13)%bulbs.length]);
+        }
+      }
+      const treeX = 184;
+      rect(g,treeX-3,76,7,17,'#7c6757');
+      rect(g,treeX-16,92,32,2,'#a8c0ca');
+      for (const [peak,base,span] of [[43,87,28],[33,72,23],[25,57,17],[19,43,11]]) {
+        polygon(g,[[treeX,peak],[treeX-span,base],[treeX-4,base-3],[treeX+4,base],[treeX+span,base-1]],'#225766');
+        polygon(g,[[treeX,peak],[treeX-span+4,base-6],[treeX-4,base-10],[treeX+6,base-8],[treeX+span-6,base-7]],'#418077');
+        polygon(g,[[treeX,peak],[treeX-span+8,base-12],[treeX-3,base-17],[treeX+5,base-14]],'#c4e3df');
+        for (let i=0; i<5; i++) {
+          const bx=treeX+(i-2)*span*.33, by=base-8-Math.abs(i-2)*2;
+          rect(g,bx,by,2,2,bulbs[(i+peak)%4]);
+        }
+      }
+      polygon(g,[[184,12],[186,17],[191,17],[187,20],[189,25],[184,22],[179,25],[181,20],[177,17],[182,17]],'#ffda89');
+      for (const x of [36,332]) {
+        rect(g,x,17,2,79,'#536878'); rect(g,x-2,94,6,3,'#405566');
+        rect(g,x-4,12,10,7,'#344e5f'); rect(g,x-3,13,8,4,'#ffdea4');
+      }
+      rect(g,0,99,width,4,'#abbec8');
+      rect(g,0,103,width,76,'#526776');
+      rect(g,0,103,width,2,'#394e5f');
+      rect(g,0,179,width,4,'#94acbb');
+      rect(g,0,183,width,3,'#f1f5ef');
+      for(let x=0; x<width; x+=26) {
+        if(crossings.every(cx=>Math.abs(x+7-cx)>33)) rect(g,x,140,14,2,'#a8b5b6');
+      }
+      for(const x of crossings) {
+        for(let y=107; y<178; y+=10) rect(g,x-24,y,48,5,'#cbd7d6');
+        rect(g,x+28,80,2,19,'#63798a');
+        rect(g,x+23,73,12,11,'#365777'); rect(g,x+24,74,10,9,'#729abb');
+        polygon(g,[[x+29,75],[x+25,82],[x+33,82]],'#edf3ec');
+        rect(g,x+29,78,1,3,'#40546a');
+      }
+      for(let i=0;i<120;i++) {
+        const x=random()*width, y=186+random()*19;
+        rect(g,x,y,1+Math.floor(random()*4),1,i%3 ? '#c1d5de' : '#f2f6f1');
+      }
+    }
+
+    for (const [row,y] of lanes.entries()) for (const [col,x] of crossings.entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'road-patch';
+      button.style.left = (x-27)/width*100+'%';
+      button.style.top = (y-18)/height*100+'%';
+      button.style.width = 54/width*100+'%';
+      button.style.height = 36/height*100+'%';
+      const name = 'Переход ' + (col+1) + ', ' + (row===0 ? 'дальняя полоса' : 'ближняя полоса');
+      button.setAttribute('aria-label', name + ', лёд');
+      const strips = Array.from({length:7}, (_,i) => ({
+        x: x-21+i*6, sanded: false,
+        grains: Array.from({length:11}, () => [Math.floor(random()*6),Math.floor(random()*27)])
+      }));
+      const patch = { x, y, button, name, strips, done:false };
+      patches.push(patch);
+      roadTargets.append(button);
+      button.addEventListener('click', () => {
+        if (stage !== 'road' || roadPhase !== 'driving' || patch.done) return;
+        drivingKeys.clear();
+        const dir = x >= tractor.x ? 1 : -1;
+        // Approach from one edge so the trailing hopper covers the entire patch.
+        route = [
+          { x: x+dir*(spreaderOffset-25), y },
+          { x: x+dir*(spreaderOffset+25), y }
+        ];
+      });
+    }
+
+    function startRoad() {
+      stage = 'road';
+      joints.hidden = true;
+      roadTargets.hidden = false;
+      document.getElementById('stage-title').textContent = 'Посыпьте переходы песком';
+      document.title = 'Новогодний рейс';
+      document.querySelector('.stage-count').textContent = 'Этап 3 из 3';
+      document.getElementById('objective').textContent = 'В новогоднюю ночь прохожие спешат к ёлке. Проведите трактор по обледенелым переходам.';
+      document.querySelector('.game').setAttribute('aria-label', 'Тракторист на новогодней улице');
+      document.getElementById('pointer-help').textContent = 'Нажимайте на голубые участки льда. Трактор проедет по ним и рассыплет песок.';
+      document.getElementById('key-help').textContent = 'Стрелки — вести трактор вручную.';
+      document.querySelector('.hud label').textContent = 'Посыпано участков';
+      document.getElementById('progress').max = patches.length;
+      document.getElementById('progress').value = 0;
+      document.getElementById('score').textContent = '0 из ' + patches.length;
+      drawStreetBackground();
+      roadTargets.focus({preventScroll:true});
+    }
+    const directions = new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
+    roadTargets.addEventListener('keydown', event => {
+      if (roadPhase !== 'driving' || !directions.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      drivingKeys.add(event.key);
+      route = [];
+    });
+    window.addEventListener('keyup', event => drivingKeys.delete(event.key));
+    window.addEventListener('blur', () => drivingKeys.clear());
+    roadTargets.addEventListener('focusout', event => {
+      if (!roadTargets.contains(event.relatedTarget)) drivingKeys.clear();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) drivingKeys.clear(); });
+
+    function spreadSand() {
+      const outlet = tractor.x - tractor.facing*spreaderOffset;
+      for (const patch of patches) {
+        if (patch.done || Math.abs(tractor.y-patch.y)>12) continue;
+        for (const strip of patch.strips) {
+          if (Math.abs(strip.x+3-outlet)<=7) strip.sanded = true;
+        }
+        if (!patch.strips.every(strip=>strip.sanded)) continue;
+        patch.done = true;
+        patch.button.setAttribute('aria-label', patch.name + ', посыпан песком');
+        treated++;
+        document.getElementById('progress').value = treated;
+        document.getElementById('score').textContent = treated+' из '+patches.length;
+      }
+      if (treated === patches.length) {
+        roadPhase = 'parking';
+        drivingKeys.clear();
+        roadTargets.hidden = true;
+        document.getElementById('pointer-help').textContent = 'Переходы готовы. Трактор уступает дорогу прохожим.';
+        document.getElementById('key-help').textContent = '';
+        route = [{ x: tractor.x < width/2 ? 52 : 316, y: tractor.y }];
+      }
+    }
+    function updateRoad(dt) {
+      if (roadPhase === 'crossing') {
+        walkTime = Math.min(1, walkTime + dt / (reduced.matches ? .35 : 2.3));
+        if (walkTime === 1) win();
+        return;
+      }
+      let dx=0, dy=0;
+      const speed = 103;
+      if (route.length) {
+        const dest = route[0];
+        const distance = Math.hypot(dest.x-tractor.x, dest.y-tractor.y);
+        const ratio = distance ? Math.min(1, dt*speed/distance) : 1;
+        dx=(dest.x-tractor.x)*ratio; dy=(dest.y-tractor.y)*ratio;
+        if (ratio===1) route.shift();
+      } else {
+        const horizontal = Number(drivingKeys.has('ArrowRight')) - Number(drivingKeys.has('ArrowLeft'));
+        const vertical = Number(drivingKeys.has('ArrowDown')) - Number(drivingKeys.has('ArrowUp'));
+        const length = Math.hypot(horizontal,vertical) || 1;
+        dx=horizontal*speed*dt/length; dy=vertical*speed*dt/length;
+      }
+      const x=Math.max(42,Math.min(width-42,tractor.x+dx));
+      const y=Math.max(lanes[0]-4,Math.min(lanes[1]+4,tractor.y+dy));
+      moving = Math.hypot(x-tractor.x,y-tractor.y)>.001;
+      if (Math.abs(dx)>.001) tractor.facing=Math.sign(dx);
+      tractor.wheels+=Math.hypot(x-tractor.x,y-tractor.y);
+      tractor.x=x; tractor.y=y;
+      throwingSand = moving && roadPhase==='driving';
+      if (throwingSand) spreadSand();
+      if (roadPhase==='parking' && route.length===0) {
+        roadPhase='crossing'; moving=false; throwingSand=false;
+      }
+    }
+
+    function drawIce(patch) {
+      const {x,y}=patch;
+      ctx.save();
+      ctx.beginPath();
+      const outline=[[x-23,y-10],[x-17,y-15],[x+14,y-15],[x+23,y-9],[x+23,y+8],[x+15,y+14],[x-14,y+14],[x-23,y+9]];
+      outline.forEach(([px,py],i)=>i ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
+      ctx.closePath(); ctx.clip();
+      rect(ctx,x-23,y-15,47,30,'rgba(151,213,235,.76)');
+      for(const [sx,sy,n] of [[-19,-4,12],[-4,-9,15],[-1,6,17],[8,-1,8],[-15,8,6]]) {
+        polygon(ctx,[[x+sx,y+sy],[x+sx+n,y+sy-4],[x+sx+n-3,y+sy-1],[x+sx+1,y+sy+1]],'#c9edf3');
+      }
+      for(const strip of patch.strips) {
+        if (!strip.sanded) continue;
+        rect(ctx,strip.x,y-15,6,30,'#ae9674');
+        for(const [gx,gy] of strip.grains) {
+          rect(ctx,strip.x+gx,y-14+gy,2,1,gy%2 ? '#dec18e' : '#856e53');
+        }
+      }
+      ctx.restore();
+    }
+    function wheel(x,y,r,rotation) {
+      const octagon = (s,color) => polygon(ctx,[[x-s+2,y-s],[x+s-2,y-s],[x+s,y-s+2],[x+s,y+s-2],[x+s-2,y+s],[x-s+2,y+s],[x-s,y+s-2],[x-s,y-s+2]],color);
+      octagon(r,'#243545'); octagon(r-2,'#46525a'); octagon(r-4,'#c19353');
+      rect(ctx,x-1+Math.round(Math.cos(rotation)*2),y-1+Math.round(Math.sin(rotation)*2),2,2,'#ead69a');
+    }
+    function drawTractor() {
+      ctx.save();
+      ctx.translate(Math.round(tractor.x),Math.round(tractor.y));
+      ctx.scale(tractor.facing,1);
+      rect(ctx,-26,4,50,2,'#455962');
+      // Hopper, spreading disc and the trail of grains behind the rear axle.
+      polygon(ctx,[[-33,-15],[-17,-15],[-20,-4],[-28,-4]],'#c77c3f');
+      rect(ctx,-33,-16,17,3,'#f3b865');
+      polygon(ctx,[[-32,-16],[-26,-19],[-18,-16]],'#dfc08a');
+      rect(ctx,-29,-3,10,2,'#53646b'); rect(ctx,-22,-5,13,2,'#546a70');
+      if (throwingSand) {
+        for(let i=0;i<9;i++) {
+          const t = (i/9+(reduced.matches ? 0 : tractor.wheels*.04))%1;
+          rect(ctx,-25+(i%3-1)*(3+t*5),-2+t*9,2,1,i%2 ? '#f0d093':'#b89b6e');
+        }
+      }
+      rect(ctx,-12,-12,32,11,'#36745e'); rect(ctx,3,-15,18,8,'#6dad72');
+      rect(ctx,5,-15,17,2,'#b2d296'); rect(ctx,18,-12,4,3,'#ffe2a1');
+      rect(ctx,11,-22,3,8,'#4b575a'); rect(ctx,11,-23,5,2,'#303f4b');
+      rect(ctx,-11,-29,16,20,'#34685d'); rect(ctx,-9,-27,11,12,'#97c2cb');
+      rect(ctx,-7,-24,5,5,'#d5a77f'); rect(ctx,-8,-25,6,2,'#9b4842');
+      rect(ctx,-8,-19,7,5,'#526f84'); rect(ctx,-11,-15,16,3,'#77ad79');
+      rect(ctx,-13,-31,20,3,'#c0d8c0'); rect(ctx,-8,-34,4,3,'#f1b458');
+      wheel(-7,0,8,tractor.wheels*.18); wheel(16,2,6,tractor.wheels*.23);
+      ctx.restore();
+    }
+    function drawPedestrian(x, y, coat, hat, stride) {
+      rect(ctx,x-4,y,10,2,'#91a7b2');
+      rect(ctx,x-3,y-5,3,6+stride,'#384b5b'); rect(ctx,x+1,y-5,3,6-stride,'#314758');
+      rect(ctx,x-4,y-13,9,9,coat); rect(ctx,x-2,y-18,6,6,'#e1b186');
+      rect(ctx,x-3,y-19,7,4,hat); rect(ctx,x-1,y-21,3,2,'#fff3dc');
+      rect(ctx,x-3,y-13,7,2,hat);
+    }
+    function drawRoad() {
+      ctx.drawImage(street,0,0);
+      patches.forEach(drawIce);
+      drawTractor();
+      const across = reduced.matches ? Number(walkTime===1) : Math.min(1,walkTime/.76);
+      const toTree = reduced.matches ? across : Math.max(0,(walkTime-.76)/.24);
+      const stride = walkTime>0 && walkTime<1 && !reduced.matches ? Math.round(Math.sin(walkTime*37)) : 0;
+      drawPedestrian(crossings[0]+(166-crossings[0])*toTree,194-98*across,'#b15252','#edc978',stride);
+      drawPedestrian(crossings[1]+(202-crossings[1])*toTree,191-95*across,'#386d75','#e0a17b',-stride);
+    }
+
+    let last=0;
+    function frame(time) {
+      const dt=last ? Math.min(.05,(time-last)/1000) : 0;
+      last=time;
+      if (stage === 'snow') update(dt);
+      if (stage === 'welcome' || stage === 'snow') {
+        ctx.drawImage(scenery,0,0);
+        cells.forEach(drawCell); drawPlayer();
+        for(const p of particles) rect(ctx,p.x,p.y,2,2,'#fbffff');
+        if(!reduced.matches) for(const f of flakes) {
+          f.y=(f.y+dt*f.v)%height; f.x=(f.x+dt*2)%width;
+          rect(ctx,f.x,f.y,1,1,'#e8f5f6');
+        }
+      } else if (stage === 'weld') {
+        updateTorch(dt);
+        if (stage === 'weld') drawWorkshop(dt);
+        else drawRoad();
+      } else {
+        updateRoad(dt);
+        drawRoad();
+      }
+      if(finish.hidden) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    window.addEventListener('pagehide', stopTorch);
+  </script>
+</body>
+</html>
